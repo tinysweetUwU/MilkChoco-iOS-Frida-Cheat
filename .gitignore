@@ -1,0 +1,25 @@
+# Python
+.build-venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+
+# Node
+node_modules/
+
+# Build output
+dist/
+build/
+*.spec.bak
+
+# Logs and captures
+*.log
+captures/
+
+# Local tooling state
+*.i64
+*.idb
+*.mcp.sqlite*
+.DS_Store
+Thumbs.db
