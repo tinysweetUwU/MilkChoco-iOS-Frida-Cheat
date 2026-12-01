@@ -1,14 +1,14 @@
 'use strict';
-/*
- * Real player provider: reads UserInfor world positions, projects through the
- * active cocos2d Camera view-projection matrix, fills ESP.players in UI points.
- *
- * Layout discovered at runtime:
- *   UserInfor+0x1A0 (+416) = y   (+412 = x, +420 = z)
- *   Camera object : vptr == cam_vtable_addrpoint
- *   Camera+0x388   = 4x4 view-projection (column-major, OpenGL)
- *   Director design resolution = 960x540 ; GL view = full screen
- */
+
+
+
+
+
+
+
+
+
+
 
 const PROVIDER = {
   base: null, camAp: null, cam: null, self: ptr(0),
@@ -51,7 +51,7 @@ const PROVIDER = {
 
 function pRdF(p, o) { try { return p.add(o).readFloat(); } catch (e) { return 0; } }
 
-// IDA: qword_105480730 is the live local character. Re-read it; PROVIDER.self
+
 
 function localChar() {
   try {
@@ -60,11 +60,11 @@ function localChar() {
   } catch (e) { return PROVIDER.self; }
 }
 
-/* IDA sub_100A6FD70: caller loads qword_105486180 into X0, then walks
- * a1[1] as list head and a1+2 as sentinel. The global itself is a pointer to
- * that list object; reading g+8 like the old guard did sampled unrelated data.
- * Stale links can point into Mach-O text (InitFunc_230) or into freed/packed
- * memory, then fault on LDR X9,[X22,#8] at 0x100A6FDBC. */
+
+
+
+
+
 let _actionMod = null;
 function actionModule() {
   if (_actionMod) return _actionMod;
@@ -290,7 +290,7 @@ function hookNative(addr, ret, args, fn) {
     }, ret, args));
   } catch (e) { console.log('[hook] ' + addr.toString(16) + ' err ' + e); }
 }
-// canAtk has a direct +0xF58/+0xF5A byte compare before it reaches the shared
+
 
 
 function withFriendlyTeam(attacker, target, call) {
@@ -360,7 +360,7 @@ function providerGlobalCam() {
 }
 function providerActiveCam() {
   
-  // Fall back to the last vtable-verified camera instead of skipping the tick.
+  
   const live = providerGlobalCam();
   if (live) return live;
   const cached = PROVIDER.cam;
@@ -744,10 +744,10 @@ function providerTick() {
   }
 }
 
-/* ---------- aimbot: write the real Cloud::CameraData globals ----------
- *   base+0x548501C = CameraAngleX (yaw, rad)    base+0x5485020 = CameraAngleY (pitch, rad)
- *   camera forward = (sin X cos Y, sin Y, cos X cos Y)
- *   => X = atan2(dx, dz), Y = asin(dy) for a desired direction (dx,dy,dz). */
+
+
+
+
 function camFns() {
   if (!PROVIDER._camFn) {
     const b = PROVIDER.base;
@@ -761,8 +761,8 @@ function camFns() {
   return PROVIDER._camFn;
 }
 function aimOrigin(self) {
-  // IDA sub_1001AD244 / sub_1001ADBA8: the attack vector starts at the
-  // shooter position plus a fixed 9.0 muzzle-height constant from 0x1007B0D1C.
+  
+  
   
   let muzzle = 9.0;
   try { muzzle = nfn(OFFSETS.func.aimHeight, 'float', [])(); } catch (e) { muzzle = 9.0; }
@@ -837,7 +837,7 @@ function aimTick() {
       if (A.target === 'cross') score = sr;
       else if (A.target === 'lowhp') score = hp;
       else score = d;
-      // IDA 0x1001AD244: origin = shooter + 9.0m, range vector =
+      
       
       
       const horiz = Math.hypot(dx, dz) || 1;
@@ -884,7 +884,7 @@ function aimTick() {
     let stepY = dY * sp;
     if (Math.abs(stepY) < 0.0008) stepY = 0;
     let nY = curY + stepY;
-    // IDA 0x1001AD244 clamps the effective pitch at sub_1007B0D30() = 1.05.
+    
     if (nY > 1.05) { nY = 1.05; AD.clamped = 1; }
     if (nY < -1.4) { nY = -1.4; AD.clamped = 1; }
     if (stepX !== 0 || stepY !== 0) {
@@ -922,9 +922,9 @@ function updateFovCircle() {
 }
 
 
-/* ---------- player size: scale the sprite node (UserInfor+0x1D0, scale +0x40/44/48)
- *   psizeon OFF -> KHÔNG đụng vào scale, để nguyên gốc.
- *   psizeon ON  -> scale = base * size (đúng giá trị người dùng chỉnh). */
+
+
+
 function tickPlayerSize() {
   const G = PROVIDER.guns;
   if (!matchActive()) return;
@@ -1289,10 +1289,10 @@ function knockbackTargets(mode) {
   return t ? [t] : [];
 }
 
-/* ---------- damage gate + boost ----------
- * IDA sub_100670418: X0 = scene, X1 = target, W2 = hit kind.
- * sub_100A4D0DC(target, kind, vec, seq, damage) is the packet that actually
- * tells the server to subtract HP. Gate both: calculation and packet send. */
+
+
+
+
 function teamBytes(u) {
   if (!u || u.isNull()) return { f58: -1, f5a: -1 };
   let f58 = -1, f5a = -1;
@@ -1424,7 +1424,7 @@ function userSeq(u) {
 }
 function userOrder(u) {
   if (!u || u.isNull()) return 0;
-  // IDA 0x10000451C: GetUserByOrder compares UserInfor+200 (0xC8).
+  
   try { return (u.add(OFFSETS.user.order).readU8() & 0xff); } catch (e) { return 0; }
 }
 function aliveOthers() {
@@ -1654,26 +1654,26 @@ function firePacketOne(kind, t) {
         const list = Memory.alloc(24);
         list.add(8).writePointer(list);
         list.add(16).writeFloat(Date.now() % 100000);
-        // IDA 0x10104031C: caller passes caster user seq by value.
+        
         nfn(F.buffSkillMagoTotem, 'int64', ['int32', 'pointer'])(userSeq(t), list); break;
       }
       case 'totemclear': {
-        // IDA 0x10104073C: (local seq, target seq).
+        
         nfn(F.deBuffSkillMagoTotem, 'int64', ['int32', 'int32'])(userSeq(self), userSeq(t)); break;
       }
       case 'electric': {
-        // IDA 0x1004061CC: (target UserInfor*, attacker seq, target seq).
+        
         nfn(F.buffHitElectric, 'int64', ['pointer', 'int32', 'int32'])(t, userSeq(self), userSeq(t)); break;
       }
       case 'khaos': {
-        // IDA 0x1006B1028: writer reads the first dword of both UserInfor pointers.
+        
         nfn(F.buffOnKhaos, 'int64', ['pointer', 'pointer'])(self, t); break;
       }
       case 'octobber': {
         nfn(F.buffOnOctobber, 'int64', ['pointer', 'pointer'])(self, t); break;
       }
       case 'explosion': {
-        // IDA 0x100A4EBBC writes a1->seq twice around the 101/order payload.
+        
         
         nfn(F.aiDamageExplosion, 'int64', ['pointer', 'uint8', 'pointer'])(t, userOrder(t), targetVec3(t)); break;
       }
@@ -1684,7 +1684,7 @@ function firePacketOne(kind, t) {
         PROVIDER._dbg.botFire = ok; packetLog('bottlefire', ok > 0); return ok > 0;
       }
       case 'knockback': {
-        // IDA 0x1006B1608: (target seq, target - shooter, force).
+        
         nfn(F.sendKnockBack, 'void', ['int32', 'pointer', 'float'])(userSeq(t), knockDirBuf(t), G.knockforce); break;
       }
       case 'jump': {
@@ -1753,7 +1753,7 @@ function firePacketOne(kind, t) {
       case 'hitdevil':       nfn(F.hitAiKillDevil, 'double', ['pointer', 'uint8', 'uint8', 'uint16'])(self, userSeq(self), userSeq(t), 0); break;
       case 'totemspawn':     nfn(F.entityCreateMagoTotem, 'int64', ['pointer', 'pointer', 'pointer', 'uint8'])(self, targetVec3(t), targetVec3(t), 6); break;
       case 'adsreward': {
-        // IDA sub_100A49B74 / sub_100A49B34: 06 03 <index> for 4/5.
+        
         const ai = (PROVIDER.adIndex == null ? 4 : PROVIDER.adIndex) & 0xff;
         nfn(F.adsReward, 'int64', ['uint8'])(ai); break;
       }
@@ -1824,7 +1824,7 @@ function hookGuns() {
   const b = PROVIDER.base, G = PROVIDER.guns;
   const wrap = hookNative;
   
-  // Recoil::ShakeCamera(float const&) -> đọc [X0]; khai báo đúng (pointer) nếu không đọc 0x0
+  
   wrap(OFFSETS.func.shakeCamera, 'void', ['pointer'], function (orig, a) {
     if (G.norecoil || G.nospread) { try { b.add(OFFSETS.global.spreadBloom).writeU64(0); } catch (e) {} }
     orig(a[0]);
@@ -1848,8 +1848,8 @@ function hookGuns() {
     if (G.fastreload) return Math.max(1, Math.min(10000, G.reloadrate || 1000));
     return orig(a[0]);
   });
-  // IDA 0x100ED3264 calls 0x100373298 with the caller's X0 still live.
-  // Keeping the pointer argument avoids the 0x2e access violation.
+  
+  
   wrap(OFFSETS.func.getHeadShotDamageRate, 'float', ['pointer'], function (orig, a) {
     if (G.dmgon && G.headshot > 0) return G.headshot;
     return orig(a[0]);
@@ -1858,7 +1858,7 @@ function hookGuns() {
     if (G.dmgon && G.bodyshoton && G.bodyshot > 0) return G.bodyshot;
     return orig();
   });
-  // IDA 0x10157442C: __int64 (CCharacterRef*, int skillIndex).
+  
   wrap(OFFSETS.func.getSkillDamage, 'int64', ['pointer', 'int'], function (orig, a) {
     const r = orig(a[0], a[1]);
     if (G.skilldmgon && r > 0) return Math.round(r * G.skilldmg);
@@ -1885,7 +1885,7 @@ function hookGuns() {
                          pRdF(target, OFFSETS.user.worldZ) - pRdF(attacker, OFFSETS.user.worldZ));
     return d <= (G.atkdist || 60);
   };
-  // IDA sub_10191B520: one team predicate behind canAtk, target filters, and
+  
   
   wrap(OFFSETS.func.isSameTeam, 'bool', ['pointer', 'pointer'], function (orig, a) {
     if (friendlySelfPair(a[0], a[1])) return 0;
@@ -2048,7 +2048,7 @@ function hookSpeed() {
   if (PROVIDER._speedHooked) return;
   const addr = PROVIDER.base.add(OFFSETS.func.getMoveSpeedCalc);
   try {
-    // IDA sub_1003A54F4(float* out, uint64, uint64, float) -> uint64 success.
+    
     
     
     const orig = new NativeFunction(addr, 'uint64', ['pointer', 'pointer', 'pointer', 'float']);
@@ -2074,9 +2074,9 @@ function hookSpeed() {
   }
 }
 
-/* IDA sub_100A80910: second sprite lookup can return null and the CBZ at
- * 0x100A809C8 falls into 0x100A80A18, where X25=0 is dereferenced. Runtime
- * opcode is CBZ X0 (0xB4...), not CBZ W0. Redirect to the 0x100A80B2C exit. */
+
+
+
 function patchNullSpriteCrash() {
   const m = actionModule();
   if (!m) return false;
@@ -2101,12 +2101,12 @@ function patchNullSpriteCrash() {
 }
 patchNullSpriteCrash();
 
-/* IDA packet dispatcher sub_1005F510C, case 217:
- * 0x1005F83F0 compares the victim slot byte with the local slot byte.
- * The following B.NE leaves the kick branch; matching falls into GameEnd,
- * match-state teardown and the forced exit. Make that branch unconditional
- * so a slot-kick aimed at us is consumed without evicting the local player.
- * 0x5400A081 = B.NE +0x504, 0x1400A080 = B +0x504 (same destination). */
+
+
+
+
+
+
 function patchAntiKickSlot() {
   const m = actionModule();
   if (!m) return false;
@@ -2126,11 +2126,11 @@ function patchAntiKickSlot() {
 }
 patchAntiKickSlot();
 
-/* IDA sub_100C83AFC: scene cleanup walks a container of sprites. A dead
- * sprite can keep a corrupt vtable pointer, so the BLR through vtable+0x2D8
- * faults while tearing the scene down. Redirect the CBZ guard to the cleanup
- * tail and let sub_100005720 release the container entry without touching
- * the poisoned sprite object. */
+
+
+
+
+
 function patchSpriteCleanupGuard() {
   const m = actionModule();
   if (!m) return false;
